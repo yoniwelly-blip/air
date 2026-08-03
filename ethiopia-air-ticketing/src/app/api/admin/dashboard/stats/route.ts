@@ -7,6 +7,7 @@ export async function GET(req: Request) {
     const range = searchParams.get("range") || "all";
     const from = searchParams.get("from");
     const to = searchParams.get("to");
+    const branchId = searchParams.get("branch");
 
     let dateFilter: any = undefined;
     const now = new Date();
@@ -35,41 +36,60 @@ export async function GET(req: Request) {
 
     const dateWhereClause = dateFilter ? { date: dateFilter } : {};
 
+    let salesWhereClause: any = { ...dateWhereClause };
+    let userWhereClause: any = { ...dateWhereClause };
+
+    // Handle Branch Filtering
+    if (branchId && branchId !== "all") {
+      const branchOffice = await prisma.branchOffice.findUnique({
+        where: { id: branchId }
+      });
+      
+      salesWhereClause.branchOfficeId = branchId;
+      
+      if (branchOffice) {
+        userWhereClause.createdBy = { branch: branchOffice.name };
+      } else {
+        // If branch not found somehow, return empty
+        userWhereClause.createdById = "INVALID";
+      }
+    }
+
     const salesStats = await prisma.ticketSale.aggregate({
-      where: dateWhereClause,
-      _sum: { grossPayment: true, commission: true },
+      where: salesWhereClause,
+      _sum: { grossPayment: true, commission: true, systemFare: true },
       _count: { id: true }
     });
 
     const refundsStats = await prisma.refundRegister.aggregate({
-      where: dateWhereClause,
+      where: userWhereClause,
       _sum: { refundAmount: true },
       _count: { id: true }
     });
 
     const expensesStats = await prisma.expenseRegister.aggregate({
-      where: dateWhereClause,
+      where: userWhereClause,
       _sum: { amount: true },
       _count: { id: true }
     });
 
-    // Recent Activity (fetch top 10 from each to ensure we get a good mix when combining)
+    // Recent Activity
     const recentSales = await prisma.ticketSale.findMany({
-      where: dateWhereClause,
+      where: salesWhereClause,
       orderBy: { createdAt: 'desc' },
       take: 10,
       include: { agentCode: true }
     });
     
     const recentRefunds = await prisma.refundRegister.findMany({
-      where: dateWhereClause,
+      where: userWhereClause,
       orderBy: { createdAt: 'desc' },
       take: 10,
       include: { agentCode: true }
     });
     
     const recentExpenses = await prisma.expenseRegister.findMany({
-      where: dateWhereClause,
+      where: userWhereClause,
       orderBy: { createdAt: 'desc' },
       take: 10,
       include: { agentCode: true }
@@ -81,7 +101,7 @@ export async function GET(req: Request) {
       ...recentExpenses.map(e => ({ type: 'EXPENSE', id: e.id, date: e.createdAt, amount: e.amount, user: e.agentCode?.code, desc: e.reason }))
     ].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 10);
 
-    // Chart Data: Last 7 Days Sales Trend (We keep this un-filtered so the chart always provides context)
+    // Chart Data: Last 7 Days Sales Trend (filtered by branch)
     const last7Days = [...Array(7)].map((_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
@@ -96,7 +116,7 @@ export async function GET(req: Request) {
       end.setDate(end.getDate() + 1);
       
       const daySales = await prisma.ticketSale.aggregate({
-        where: { date: { gte: start, lt: end } },
+        where: { date: { gte: start, lt: end }, ...(branchId && branchId !== "all" ? { branchOfficeId: branchId } : {}) },
         _sum: { grossPayment: true }
       });
       
@@ -106,10 +126,10 @@ export async function GET(req: Request) {
       });
     }
 
-    // Chart Data: Airline Performance (Subject to date filter)
+    // Chart Data: Airline Performance
     const airlineGroups = await prisma.ticketSale.groupBy({
       by: ['airlineCode'],
-      where: dateWhereClause,
+      where: salesWhereClause,
       _sum: {
         grossPayment: true
       },
@@ -119,8 +139,78 @@ export async function GET(req: Request) {
       take: 5
     });
 
-    // Net Cash On Hand Calculation: Total Collected - Total Refunded - Total Expensed
+    // --- AGENT PERFORMANCE COMPUTATION ---
+    const users = await prisma.user.findMany({
+      select: { id: true, name: true, branch: true }
+    });
+
+    // Group sales by user
+    const agentSalesGroups = await prisma.ticketSale.groupBy({
+      by: ['createdById'],
+      where: salesWhereClause,
+      _sum: { grossPayment: true, commission: true },
+      _count: { id: true }
+    });
+
+    // Group refunds by user
+    const agentRefundsGroups = await prisma.refundRegister.groupBy({
+      by: ['createdById'],
+      where: userWhereClause,
+      _sum: { refundAmount: true },
+      _count: { id: true }
+    });
+
+    const agentPerformanceMap = new Map();
+    
+    // Process Sales
+    agentSalesGroups.forEach(g => {
+      if (!g.createdById) return;
+      const user = users.find(u => u.id === g.createdById);
+      if (!user) return;
+      
+      agentPerformanceMap.set(g.createdById, {
+        id: g.createdById,
+        name: user.name,
+        branch: user.branch || "Unknown",
+        ticketsSold: g._count.id || 0,
+        grossSales: g._sum.grossPayment || 0,
+        commission: g._sum.commission || 0,
+        refundsProcessed: 0,
+        refundAmount: 0
+      });
+    });
+
+    // Process Refunds
+    agentRefundsGroups.forEach(g => {
+      if (!g.createdById) return;
+      
+      if (agentPerformanceMap.has(g.createdById)) {
+        const perf = agentPerformanceMap.get(g.createdById);
+        perf.refundsProcessed = g._count.id || 0;
+        perf.refundAmount = g._sum.refundAmount || 0;
+      } else {
+        const user = users.find(u => u.id === g.createdById);
+        if (user) {
+          agentPerformanceMap.set(g.createdById, {
+            id: g.createdById,
+            name: user.name,
+            branch: user.branch || "Unknown",
+            ticketsSold: 0,
+            grossSales: 0,
+            commission: 0,
+            refundsProcessed: g._count.id || 0,
+            refundAmount: g._sum.refundAmount || 0
+          });
+        }
+      }
+    });
+
+    // Sort agents by grossSales descending
+    const agentPerformance = Array.from(agentPerformanceMap.values()).sort((a, b) => b.grossSales - a.grossSales);
+
+    // Totals
     const grossSales = salesStats._sum.grossPayment || 0;
+    const systemFare = salesStats._sum.systemFare || 0;
     const refunds = refundsStats._sum.refundAmount || 0;
     const expenses = expensesStats._sum.amount || 0;
     const commission = salesStats._sum.commission || 0;
@@ -129,6 +219,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       totals: {
         grossSales,
+        systemFare,
         commission,
         refunds,
         expenses,
@@ -137,7 +228,8 @@ export async function GET(req: Request) {
       },
       activityFeed,
       trendData,
-      airlineData: airlineGroups.map(g => ({ name: g.airlineCode, value: g._sum.grossPayment || 0 }))
+      airlineData: airlineGroups.map(g => ({ name: g.airlineCode, value: g._sum.grossPayment || 0 })),
+      agentPerformance
     });
   } catch (error) {
     console.error("Dashboard Stats Error:", error);

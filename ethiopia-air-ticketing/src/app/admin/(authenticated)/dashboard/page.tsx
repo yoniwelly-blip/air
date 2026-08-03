@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { TrendingUp, DollarSign, RefreshCw, Wallet, ArrowDownRight, ArrowUpRight, Calendar, Calculator } from "lucide-react";
+import { TrendingUp, DollarSign, RefreshCw, Wallet, ArrowDownRight, ArrowUpRight, Calendar, Calculator, Globe, Users, FileText, CheckCircle2 } from "lucide-react";
 
 type DashboardStats = {
   totals: {
     grossSales: number;
+    systemFare: number;
     commission: number;
     refunds: number;
     expenses: number;
@@ -16,20 +17,23 @@ type DashboardStats = {
   activityFeed: any[];
   trendData: any[];
   airlineData: any[];
+  agentPerformance: any[];
 };
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   
   // Filter States
   const [dateRange, setDateRange] = useState("today");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [branchId, setBranchId] = useState("all");
 
   const fetchStats = useCallback(async () => {
     setIsLoading(true);
-    let url = `/api/admin/dashboard/stats?range=${dateRange}`;
+    let url = `/api/admin/dashboard/stats?range=${dateRange}&branch=${branchId}`;
     if (dateRange === "custom" && dateFrom && dateTo) {
       url += `&from=${dateFrom}&to=${dateTo}`;
     }
@@ -43,13 +47,28 @@ export default function Dashboard() {
     } finally {
       setIsLoading(false);
     }
-  }, [dateRange, dateFrom, dateTo]);
+  }, [dateRange, dateFrom, dateTo, branchId]);
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const res = await fetch("/api/admin/settings/branch-offices");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) setBranches(data);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    fetchBranches();
+  }, []);
 
   useEffect(() => {
     if (dateRange !== "custom" || (dateFrom && dateTo)) {
       fetchStats();
     }
-  }, [fetchStats, dateRange, dateFrom, dateTo]);
+  }, [fetchStats, dateRange, dateFrom, dateTo, branchId]);
 
   if (!stats) return (
     <div className="flex h-[80vh] items-center justify-center space-x-2">
@@ -107,6 +126,19 @@ export default function Dashboard() {
               />
             </div>
           )}
+
+          <div className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-xl border">
+            <select 
+              value={branchId} 
+              onChange={e => setBranchId(e.target.value)} 
+              className="bg-transparent text-sm font-semibold outline-none text-gray-700 cursor-pointer"
+            >
+              <option value="all">All Branches</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -150,23 +182,33 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow">
           <div>
             <p className="text-sm font-semibold text-gray-500">Gross Sales</p>
             <h3 className="text-2xl font-black text-blue-600 mt-1">{stats.totals.grossSales.toLocaleString()} <span className="text-sm font-medium text-gray-400">ETB</span></h3>
           </div>
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center shadow-inner">
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center shadow-inner shrink-0">
             <TrendingUp className="w-6 h-6" />
           </div>
         </div>
 
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow">
           <div>
-            <p className="text-sm font-semibold text-gray-500">Est. Profit (Commission)</p>
+            <p className="text-sm font-semibold text-gray-500">System Fare</p>
+            <h3 className="text-2xl font-black text-purple-600 mt-1">{stats.totals.systemFare.toLocaleString()} <span className="text-sm font-medium text-gray-400">ETB</span></h3>
+          </div>
+          <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center shadow-inner shrink-0">
+            <Globe className="w-6 h-6" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow">
+          <div>
+            <p className="text-sm font-semibold text-gray-500">Est. Profit (Comm)</p>
             <h3 className="text-2xl font-black text-green-600 mt-1">{stats.totals.commission.toLocaleString()} <span className="text-sm font-medium text-gray-400">ETB</span></h3>
           </div>
-          <div className="w-12 h-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center shadow-inner">
+          <div className="w-12 h-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center shadow-inner shrink-0">
             <DollarSign className="w-6 h-6" />
           </div>
         </div>
@@ -176,7 +218,7 @@ export default function Dashboard() {
             <p className="text-sm font-semibold text-gray-500">Processed Refunds</p>
             <h3 className="text-2xl font-black text-orange-500 mt-1">{stats.totals.refunds.toLocaleString()} <span className="text-sm font-medium text-gray-400">ETB</span></h3>
           </div>
-          <div className="w-12 h-12 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center shadow-inner">
+          <div className="w-12 h-12 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center shadow-inner shrink-0">
             <RefreshCw className="w-6 h-6" />
           </div>
         </div>
@@ -186,7 +228,7 @@ export default function Dashboard() {
             <p className="text-sm font-semibold text-gray-500">Total Cash Out</p>
             <h3 className="text-2xl font-black text-red-600 mt-1">{stats.totals.expenses.toLocaleString()} <span className="text-sm font-medium text-gray-400">ETB</span></h3>
           </div>
-          <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center shadow-inner">
+          <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center shadow-inner shrink-0">
             <Wallet className="w-6 h-6" />
           </div>
         </div>
@@ -255,6 +297,69 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Agent Performance Table */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+        <div className="p-6 border-b flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-bold text-gray-800 flex items-center gap-2">
+            <Users className="w-5 h-5 text-brand-gold" /> Ticket Agents Performance Leaderboard (Filtered)
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-brand-900 text-white font-semibold text-xs uppercase">
+              <tr>
+                <th className="px-6 py-4">Agent Name</th>
+                <th className="px-6 py-4 text-center">Tickets Sold</th>
+                <th className="px-6 py-4 text-center">Refunds Processed</th>
+                <th className="px-6 py-4 text-right">Gross Sales</th>
+                <th className="px-6 py-4 text-right text-brand-gold">Comm. Earned</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.agentPerformance.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-400">
+                    <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
+                    No agent performance data for this date range/branch.
+                  </td>
+                </tr>
+              ) : (
+                stats.agentPerformance.map((agent: any, idx: number) => (
+                  <tr key={agent.id} className="even:bg-gray-50 hover:bg-gray-100 transition-colors group">
+                    <td className="px-6 py-4 font-bold text-gray-900 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-brand-gold/20 text-brand-900 flex items-center justify-center font-bold text-xs shrink-0">
+                        {(agent.name || "A").charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        {agent.name}
+                        {idx === 0 && <span className="ml-2 inline-flex items-center text-[10px] uppercase font-black text-brand-gold bg-brand-900 px-1.5 py-0.5 rounded"><CheckCircle2 className="w-3 h-3 mr-0.5" /> Top</span>}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center font-medium text-gray-600">
+                      {agent.ticketsSold.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4 text-center font-medium text-gray-600">
+                      {agent.refundsProcessed.toLocaleString()}
+                      {agent.refundsProcessed > 0 && (
+                        <span className="block text-xs text-orange-500 font-semibold mt-0.5">
+                          {agent.refundAmount.toLocaleString()} ETB
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right font-black text-blue-600">
+                      {agent.grossSales.toLocaleString()} <span className="text-xs text-gray-400 font-medium">ETB</span>
+                    </td>
+                    <td className="px-6 py-4 text-right font-black text-green-600">
+                      {agent.commission.toLocaleString()} <span className="text-xs text-gray-400 font-medium">ETB</span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
