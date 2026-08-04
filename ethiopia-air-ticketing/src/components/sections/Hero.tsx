@@ -28,7 +28,7 @@ export default function Hero() {
       <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center">
         <div className="max-w-2xl text-center md:mx-auto">
           
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md text-brand-gold border border-brand-gold/30 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-6">
+          <div className="hidden md:inline-flex items-center gap-2 bg-white/10 backdrop-blur-md text-brand-gold border border-brand-gold/30 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-6">
             <Award className="w-4 h-4 text-brand-gold shrink-0" />
             <span className="truncate">IATA Accredited Travel Agency • 3+ Years Experience</span>
           </div>
@@ -59,7 +59,7 @@ export default function Hero() {
             </a>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-white/10 flex flex-wrap justify-center items-center gap-4 sm:gap-6 text-xs sm:text-sm text-gray-300">
+          <div className="hidden md:flex mt-10 pt-6 border-t border-white/10 flex-wrap justify-center items-center gap-4 sm:gap-6 text-xs sm:text-sm text-gray-300">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-brand-gold shrink-0" />
               <span>Direct Airline Issuance</span>
