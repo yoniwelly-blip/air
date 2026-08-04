@@ -106,7 +106,11 @@ export default function Footer() {
             <ul className="space-y-3 text-text-secondary text-base font-medium">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-5 h-5 text-brand-gold shrink-0 mt-0.5" />
-                <span>Bole, Addis Ababa, Ethiopia</span>
+                <div className="flex flex-col space-y-2">
+                  <span className="text-sm"><strong>Headquarters:</strong> Adey Ababa Stadium (Old Begtera), Addis Ababa</span>
+                  <span className="text-sm"><strong>Bole Branch:</strong> Zenbaba Guest House, Bole, Addis Ababa</span>
+                  <span className="text-sm"><strong>Axum Branch:</strong> Next to Yared Zema Int'l Hotel, Axum</span>
+                </div>
               </li>
 
               <li className="flex items-start gap-2.5">

@@ -116,12 +116,22 @@ export default function ContactPage() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-brand-gold/10 text-brand-gold flex items-center justify-center shrink-0 border border-brand-gold/20">
+                    <div className="w-10 h-10 rounded-xl bg-brand-gold/10 text-brand-gold flex items-center justify-center shrink-0 border border-brand-gold/20 mt-1">
                       <MapPin className="w-5 h-5" />
                     </div>
-                    <div>
-                      <p className="text-xs uppercase font-bold text-brand-gold tracking-wider">Office Location</p>
-                      <p className="text-base font-medium text-gray-200 mt-1">Djibouti St, Bole, Addis Ababa, Ethiopia</p>
+                    <div className="flex-1 space-y-4">
+                      <div>
+                        <p className="text-xs uppercase font-bold text-brand-gold tracking-wider">Main Branch (Addis Ababa)</p>
+                        <p className="text-sm font-medium text-gray-200 mt-1">In front of Adey Ababa Stadium (Old Begtera), Cozy Building, 3rd Floor</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase font-bold text-brand-gold tracking-wider">Bole Branch (Addis Ababa)</p>
+                        <p className="text-sm font-medium text-gray-200 mt-1">Bole Bras, Zenbaba Guest House, 1st Floor</p>
+                      </div>
+                      <div>
+                        <p className="text-xs uppercase font-bold text-brand-gold tracking-wider">Axum Branch (Tigray)</p>
+                        <p className="text-sm font-medium text-gray-200 mt-1">Next to Yared Zema International Hotel, In front of Gas Station, Axum</p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -133,6 +143,113 @@ export default function ContactPage() {
               </div>
             </div>
 
+          </div>
+        </div>
+      </section>
+
+      {/* Map Locations Section */}
+      <section className="py-16 sm:py-20 bg-gray-50 border-t border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-brand-900 tracking-tight">
+              Visit Our <span className="text-brand-gold">Branches</span>
+            </h2>
+            <p className="text-text-secondary text-base sm:text-lg mt-3 font-medium">Find the nearest Ask Travel office to you.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Main Branch */}
+            <div className="bg-white rounded-2xl overflow-hidden shadow-md border border-gray-100 flex flex-col">
+              <div className="h-48 w-full bg-gray-200">
+                <iframe
+                  title="Main Branch Map"
+                  src="https://maps.google.com/maps?q=Adey%20Ababa%20Stadium&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                ></iframe>
+              </div>
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-bold text-brand-900 text-lg">Headquarters</h3>
+                  <p className="text-sm text-text-secondary mt-2">In front of Adey Ababa Stadium (Old Begtera), Cozy Building, 3rd Floor, Addis Ababa</p>
+                </div>
+                <a
+                  href="https://maps.app.goo.gl/QtmJtmsaGU1nBvMw9"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-brand-gold hover:text-white text-brand-900 text-sm font-bold py-2.5 px-4 rounded-lg transition-colors"
+                >
+                  <MapPin className="w-4 h-4" />
+                  Get Directions
+                </a>
+              </div>
+            </div>
+
+            {/* Bole Branch */}
+            <div className="bg-white rounded-2xl overflow-hidden shadow-md border border-gray-100 flex flex-col">
+              <div className="h-48 w-full bg-gray-200">
+                <iframe
+                  title="Bole Branch Map"
+                  src="https://maps.google.com/maps?q=Bole%20Bras%20Addis%20Ababa&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                ></iframe>
+              </div>
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-bold text-brand-900 text-lg">Bole Branch</h3>
+                  <p className="text-sm text-text-secondary mt-2">Bole Bras, Zenbaba Guest House, 1st Floor, Addis Ababa</p>
+                </div>
+                <a
+                  href="https://maps.app.goo.gl/J4itqyqR57G7UiGT6"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-brand-gold hover:text-white text-brand-900 text-sm font-bold py-2.5 px-4 rounded-lg transition-colors"
+                >
+                  <MapPin className="w-4 h-4" />
+                  Get Directions
+                </a>
+              </div>
+            </div>
+
+            {/* Axum Branch */}
+            <div className="bg-white rounded-2xl overflow-hidden shadow-md border border-gray-100 flex flex-col">
+              <div className="h-48 w-full bg-gray-200">
+                <iframe
+                  title="Axum Branch Map"
+                  src="https://maps.google.com/maps?q=Axum%20Ethiopia&t=&z=14&ie=UTF8&iwloc=&output=embed"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                ></iframe>
+              </div>
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-bold text-brand-900 text-lg">Axum Branch</h3>
+                  <p className="text-sm text-text-secondary mt-2">Next to Yared Zema International Hotel, In front of Gas Station, Axum, Tigray</p>
+                </div>
+                <a
+                  href="https://maps.app.goo.gl/VHdMdfk5TPHFhBTV7"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-brand-gold hover:text-white text-brand-900 text-sm font-bold py-2.5 px-4 rounded-lg transition-colors"
+                >
+                  <MapPin className="w-4 h-4" />
+                  Get Directions
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>

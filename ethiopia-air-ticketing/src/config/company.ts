@@ -18,8 +18,24 @@ export const COMPANY_CONFIG = {
   },
 
   location: {
-    address: "Addis Ababa, Ethiopia",
-    googleMapsUrl: "https://maps.google.com/?cid=4176774646039565243",
+    address: "Addis Ababa & Axum, Ethiopia",
+    branches: [
+      {
+        name: "Main Branch",
+        address: "In front of Adey Ababa Stadium (Old Begtera), Cozy Building, 3rd Floor, Addis Ababa",
+        googleMapsUrl: "https://maps.app.goo.gl/QtmJtmsaGU1nBvMw9",
+      },
+      {
+        name: "Bole Branch",
+        address: "Bole Bras, Zenbaba Guest House, 1st Floor, Addis Ababa",
+        googleMapsUrl: "https://maps.app.goo.gl/J4itqyqR57G7UiGT6",
+      },
+      {
+        name: "Axum Branch",
+        address: "Next to Yared Zema International Hotel, In front of Gas Station, Axum, Tigray",
+        googleMapsUrl: "https://maps.app.goo.gl/VHdMdfk5TPHFhBTV7",
+      },
+    ],
   },
 
   airlines: [
