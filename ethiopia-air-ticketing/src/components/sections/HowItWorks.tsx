@@ -8,13 +8,13 @@ const steps = [
   },
   {
     number: "02",
-    title: "Get Best Options",
-    desc: "We send you tailored flight routes and best fares directly via WhatsApp or Telegram within 2 hours.",
+    title: "Get Fares & Book",
+    desc: "We send you tailored flight routes and best fares directly via WhatsApp, Telegram, or Email within minutes.",
   },
   {
     number: "03",
     title: "Confirm & Fly",
-    desc: "Pick your preferred flight, we handle your ticket booking, and you're ready to take off.",
+    desc: "Pick your preferred flight, leave the booking to us, and get ready to take off.",
   },
 ];
 

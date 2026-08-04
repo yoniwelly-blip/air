@@ -6,6 +6,7 @@ import { MessageSquare, X, Send, Bot, User, RotateCcw, ArrowRight, Loader2 } fro
 
 const WHATSAPP_NUMBER = "251901421142";
 const TELEGRAM_USERNAME = "Asktravel2";
+const EMAIL_ADDRESS = "asktravel7@gmail.com";
 const COMPANY_NAME = "Ask Travel Trading PLC";
 const SLOGAN = "JUST ASK WE FLY YOU";
 
@@ -22,7 +23,7 @@ type BookingState = {
   departureDate?: string;
   passengers?: string;
   travelClass?: string;
-  contactMethod?: "WhatsApp" | "Telegram";
+  contactMethod?: "WhatsApp" | "Telegram" | "Email";
 };
 
 const sanitizeText = (text: string): string => {
@@ -138,7 +139,7 @@ export default function ChatbotWidget() {
     if (!data.contactMethod) {
       return {
         text: "Where should our agent send your best airline options and exact pricing?",
-        options: ["WhatsApp", "Telegram"],
+        options: ["WhatsApp", "Telegram", "Email"],
       };
     }
     return null;
@@ -216,6 +217,7 @@ export default function ChatbotWidget() {
       } else if (!updatedData.contactMethod) {
         if (lowerInput.includes("whatsapp")) updatedData.contactMethod = "WhatsApp";
         else if (lowerInput.includes("telegram")) updatedData.contactMethod = "Telegram";
+        else if (lowerInput.includes("email")) updatedData.contactMethod = "Email";
         else updatedData.contactMethod = "WhatsApp";
       }
 
@@ -298,6 +300,21 @@ Please send me your best available ticket prices and options. Thank you!`;
         `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(rawMessage)}`,
         "_blank"
       );
+    } else if (contactMethod === "Email") {
+      rawMessage = `Selam Ask Travel! 🌼 I need help booking a ticket.
+
+TRIP INQUIRY
+From: ${from || "Not specified"}
+To: ${to || "Not specified"}
+Travel Date: ${departureDate || "Not specified"}
+
+PASSENGERS & SEAT
+Passengers: ${passengers || "1 Person"}
+Class: ${travelClass || "Economy"}
+
+Please send me your best available ticket prices and options. Thank you!`;
+
+      window.location.href = `mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent("Ticket Booking Inquiry")}&body=${encodeURIComponent(rawMessage)}`;
     } else {
       rawMessage = `Selam Ask Travel! 🌼 I would like to check ticket prices.
 
