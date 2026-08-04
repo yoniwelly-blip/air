@@ -32,12 +32,12 @@ export default function Home() {
                   <span className="text-brand-gold">Starts Here</span>
                 </h2>
 
-                <p className="mt-2.5 sm:mt-4 text-base sm:text-lg md:text-xl text-text-secondary max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
+                <p className="hidden md:block mt-2.5 sm:mt-4 text-base sm:text-lg md:text-xl text-text-secondary max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
                   Tell us where you want to go and we will find the best flight options for you quickly and seamlessly.
                 </p>
 
                 {/* Trust Indicators List */}
-                <div className="mt-5 sm:mt-8 w-fit mx-auto lg:mx-0 space-y-2.5 sm:space-y-4">
+                <div className="hidden md:block mt-5 sm:mt-8 w-fit mx-auto lg:mx-0 space-y-2.5 sm:space-y-4">
                   <div className="grid grid-cols-[auto_1fr] items-center gap-3 text-left">
                     <Plane className="w-5 h-5 sm:w-6 sm:h-6 text-brand-gold shrink-0" />
                     <span className="text-text-secondary font-medium text-sm sm:text-base">
