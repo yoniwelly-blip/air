@@ -7,7 +7,7 @@
     "build": "prisma generate && prisma db push && npm run seed && next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node seed-original-services.js && node seed.js && node add_non_iata.js && node add_payment_modes.js",
+    "seed": "node seed-original-services.js && node seed.js && node add_non_iata.js && node add_payment_modes.js && node seed-gallery.js",
     "postinstall": "prisma generate"
   },
 
