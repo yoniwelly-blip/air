@@ -47,8 +47,8 @@ export async function proxy(request: NextRequest) {
     }
 
     if (role === 'FINANCE') {
-      // Finance can only access Cashout
-      const allowedPaths = ['/admin/cashout']
+      // Finance can access Cashout, Sales, and Refunds
+      const allowedPaths = ['/admin/cashout', '/admin/sales', '/admin/refunds']
       if (!allowedPaths.some(p => path.startsWith(p))) {
         return NextResponse.redirect(new URL('/admin/cashout', request.url))
       }
