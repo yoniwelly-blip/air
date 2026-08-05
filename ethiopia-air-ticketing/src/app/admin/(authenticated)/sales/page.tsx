@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from"react";
 import toast from"react-hot-toast";
-import { Plus, X, Search, FileText, Download, Pencil, Trash2 } from"lucide-react";
+import { Plus, X, Search, FileText, Download, Pencil, Trash2, Upload, Loader2, Link as LinkIcon } from "lucide-react";
 
 type LookupItem = { id: string; name?: string; code?: string; status: boolean };
 
@@ -42,6 +42,7 @@ export default function SalesRegister() {
   const [exportDateFrom, setExportDateFrom] = useState("");
   const [exportDateTo, setExportDateTo] = useState("");
   const [exportFormat, setExportFormat] = useState("excel");
+  const [isUploading, setIsUploading] = useState(false);
 
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split("T")[0],
@@ -74,6 +75,44 @@ export default function SalesRegister() {
   const fetchUser = async () => {
     const res = await fetch("/api/admin/me");
     if (res.ok) setCurrentUser(await res.json());
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    setIsUploading(true);
+    const uploadedUrls: string[] = [];
+    try {
+      for (let i = 0; i < e.target.files.length; i++) {
+        const file = e.target.files[i];
+        const uploadData = new FormData();
+        uploadData.append("file", file);
+        const res = await fetch("/api/upload", { method: "POST", body: uploadData });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.url) {
+            const absoluteUrl = window.location.origin + data.url;
+            uploadedUrls.push(absoluteUrl);
+          }
+        } else {
+          toast.error(`Failed to upload ${file.name}`);
+        }
+      }
+      if (uploadedUrls.length > 0) {
+        setFormData(prev => ({
+          ...prev,
+          passengerDocument: prev.passengerDocument 
+            ? `${prev.passengerDocument}, ${uploadedUrls.join(", ")}`
+            : uploadedUrls.join(", ")
+        }));
+        toast.success("Document(s) uploaded successfully!");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("An error occurred during upload.");
+    } finally {
+      setIsUploading(false);
+      e.target.value = ''; // Reset the input
+    }
   };
 
   // Auto calculate commission
@@ -480,7 +519,23 @@ export default function SalesRegister() {
                   <td className="px-4 py-3">{sale.agentCode?.code ||"-"}</td>
                   <td className="px-4 py-3">{sale.nonIata?.name ||"-"}</td>
                   <td className="px-4 py-3">{sale.airlineCode}</td>
-                  <td className="px-4 py-3">{sale.passengerDocument ||"-"}</td>
+                  <td className="px-4 py-3">
+                    {sale.passengerDocument ? (
+                      <div className="flex flex-col gap-1">
+                        {sale.passengerDocument.split(",").map((doc: string, idx: number) => {
+                          const url = doc.trim();
+                          const isLink = url.startsWith("http") || url.startsWith("/");
+                          return isLink ? (
+                            <a key={idx} href={url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline flex items-center gap-1 text-xs">
+                              <LinkIcon className="w-3 h-3" /> Doc {idx + 1}
+                            </a>
+                          ) : (
+                            <span key={idx} className="text-xs truncate max-w-[100px] block" title={url}>{url}</span>
+                          );
+                        })}
+                      </div>
+                    ) : "-"}
+                  </td>
                   <td className="px-4 py-3">{sale.branchOffice?.name ||"-"}</td>
                   <td className="px-4 py-3">{sale.tripType}</td>
                   <td className="px-4 py-3 text-gray-500 max-w-[150px] truncate" title={sale.remark}>{sale.remark ||"-"}</td>
@@ -663,20 +718,59 @@ export default function SalesRegister() {
                   <input type="tel" value={formData.phoneNumber} onChange={e => setFormData({...formData, phoneNumber: e.target.value})} placeholder="+251..." className="w-full border rounded-lg p-2.5" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold mb-1">
-                    Passenger Document(s) 
-                    {["MS","FZ","SV"].includes(formData.airlineCode?.toUpperCase()) ? 
-                      <span className="text-red-500 ml-1">* (Required for {formData.airlineCode})</span> : 
-                      <span className="text-gray-400 ml-1">(Optional)</span>
-                    }
+                  <label className="block text-sm font-semibold mb-1 flex items-center justify-between">
+                    <span>
+                      Passenger Document(s) 
+                      {["MS","FZ","SV"].includes(formData.airlineCode?.toUpperCase()) ? 
+                        <span className="text-red-500 ml-1">* (Required for {formData.airlineCode})</span> : 
+                        <span className="text-gray-400 ml-1">(Optional)</span>
+                      }
+                    </span>
                   </label>
-                  <textarea 
-                    rows={3}
-                    value={formData.passengerDocument} 
-                    onChange={e => setFormData({...formData, passengerDocument: e.target.value})} 
-                    placeholder="Enter passport IDs or multiple links (one per line)..." 
-                    className="w-full border rounded-lg p-2.5 resize-y" 
-                  />
+                  
+                  <div className="border-2 border-dashed rounded-lg p-4 text-center hover:bg-gray-50 transition-colors relative">
+                    <input 
+                      type="file" 
+                      multiple 
+                      accept="image/*,application/pdf"
+                      onChange={handleFileUpload}
+                      disabled={isUploading}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                    />
+                    <div className="flex flex-col items-center justify-center pointer-events-none gap-2">
+                      {isUploading ? (
+                        <Loader2 className="w-6 h-6 text-brand-gold animate-spin" />
+                      ) : (
+                        <Upload className="w-6 h-6 text-gray-400" />
+                      )}
+                      <span className="text-sm text-gray-600 font-medium">
+                        {isUploading ? "Uploading..." : "Click or drag to upload files"}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  {formData.passengerDocument && (
+                    <div className="mt-2 flex flex-col gap-1">
+                      {formData.passengerDocument.split(",").map((doc, idx) => (
+                        <div key={idx} className="flex justify-between items-center bg-gray-50 px-3 py-1.5 rounded-lg border text-sm">
+                          <a href={doc.trim()} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline truncate max-w-[200px] flex items-center gap-2">
+                            <LinkIcon className="w-3 h-3" /> {doc.trim().split('/').pop() || `Document ${idx+1}`}
+                          </a>
+                          <button 
+                            type="button" 
+                            onClick={() => {
+                              const docs = formData.passengerDocument.split(",").map(d => d.trim());
+                              docs.splice(idx, 1);
+                              setFormData({...formData, passengerDocument: docs.join(", ")});
+                            }}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="mb-6">
