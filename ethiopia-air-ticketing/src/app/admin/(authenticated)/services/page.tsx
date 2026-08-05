@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from"react";
 import { useRouter } from"next/navigation";
-import { Pencil, Trash2, Plus, X } from"lucide-react";
+import { Pencil, Trash2, Plus, X, Loader2, Upload } from"lucide-react";
 import toast from"react-hot-toast";
 
 type Service = {
@@ -20,6 +20,7 @@ export default function AdminServices() {
   const [services, setServices] = useState<Service[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -71,6 +72,28 @@ export default function AdminServices() {
       });
     }
     setIsModalOpen(true);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    setIsUploading(true);
+    const file = e.target.files[0];
+    const uploadData = new FormData();
+    uploadData.append("file", file);
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: uploadData });
+      if (res.ok) {
+        const data = await res.json();
+        setFormData({ ...formData, image: data.url });
+        toast.success("Image uploaded!");
+      } else {
+        toast.error("Upload failed");
+      }
+    } catch (error) {
+      toast.error("An error occurred during upload.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -241,8 +264,17 @@ export default function AdminServices() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold mb-1">Image URL</label>
-                <input required type="url" value={formData.image} onChange={e => setFormData({...formData, image: e.target.value})} placeholder="https://..." className="w-full border rounded-lg p-2" />
+                <label className="block text-sm font-semibold mb-1">Service Image</label>
+                <div className="border-2 border-dashed rounded-lg p-4 text-center relative hover:bg-gray-50">
+                  <input type="file" accept="image/*" onChange={handleFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" disabled={isUploading} />
+                  <div className="flex flex-col items-center gap-2">
+                    {isUploading ? <Loader2 className="w-6 h-6 animate-spin text-brand-gold" /> : <Upload className="w-6 h-6 text-gray-400" />}
+                    <span className="text-sm text-gray-500">{formData.image ? "Change Image" : "Upload Image"}</span>
+                  </div>
+                </div>
+                {formData.image && (
+                  <div className="mt-2 text-sm text-blue-600 truncate">{formData.image}</div>
+                )}
               </div>
 
               <div>
@@ -257,7 +289,7 @@ export default function AdminServices() {
 
               <div className="flex justify-end gap-3 pt-4 border-t mt-6">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded-xl hover:bg-gray-50">Cancel</button>
-                <button type="submit" className="px-4 py-2 bg-brand-900 text-white rounded-xl hover:bg-brand-gold">Save Service</button>
+                <button type="submit" disabled={isUploading} className="px-4 py-2 bg-brand-900 text-white rounded-xl hover:bg-brand-gold disabled:opacity-50">Save Service</button>
               </div>
             </form>
           </div>

@@ -63,14 +63,14 @@ export default function HowItWorks() {
 
           {/* Right Column – Graphic Illustration */}
           <div className="relative flex justify-center lg:justify-end mt-6 lg:mt-0">
-            <div className="relative w-full max-w-[280px] sm:max-w-sm lg:max-w-lg aspect-square">
+            <div className="relative w-full max-w-[280px] sm:max-w-sm lg:max-w-lg aspect-square flex items-center justify-center">
               <Image
-                src="/plane.jpg"
+                src="/how-it-works-hero.jpg"
                 alt="Airplane illustration showing simple booking steps"
                 fill
                 priority
                 sizes="(max-width: 640px) 280px, (max-width: 1024px) 384px, 512px"
-                className="object-contain"
+                className="object-contain rounded-3xl"
               />
             </div>
           </div>

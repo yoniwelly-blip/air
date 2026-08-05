@@ -85,26 +85,21 @@ const DESTINATIONS = [
     image: "https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80",
     tag: "Coastal Majesty",
     description: "A stunning port city beneath Table Mountain, featuring dramatic oceans, vineyards, and vibrant culture.",
-  },
+  }
 ];
 
 async function main() {
-  console.log('Seeding gallery destinations...');
-  let addedCount = 0;
-  
-  for (const dest of DESTINATIONS) {
-    const existing = await prisma.gallery.findFirst({
-      where: { title: dest.title }
-    });
-    
-    if (!existing) {
-      await prisma.gallery.create({ data: dest });
-      console.log(`Added: ${dest.title}`);
-      addedCount++;
+  console.log("Seeding gallery...");
+  for (const item of DESTINATIONS) {
+    const exists = await prisma.gallery.findFirst({ where: { title: item.title } });
+    if (!exists) {
+      await prisma.gallery.create({ data: item });
+      console.log(`Added gallery item: ${item.title}`);
+    } else {
+      console.log(`Skipped gallery item: ${item.title} (already exists)`);
     }
   }
-  
-  console.log(`Successfully added/verified ${DESTINATIONS.length} gallery items (${addedCount} new).`);
+  console.log("Gallery seeded successfully!");
 }
 
 main()

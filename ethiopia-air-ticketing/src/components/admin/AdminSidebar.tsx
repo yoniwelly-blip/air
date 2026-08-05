@@ -94,9 +94,9 @@ export default function AdminSidebar({
       return ["Sales Register", "Refund"].includes(item.label);
     }
     
-    // Finance sees Cashout
+    // Finance sees Cashout, Sales Register, Refund
     if (role === "FINANCE") {
-      return ["Cash Out"].includes(item.label);
+      return ["Cash Out", "Sales Register", "Refund"].includes(item.label);
     }
 
     return false;
