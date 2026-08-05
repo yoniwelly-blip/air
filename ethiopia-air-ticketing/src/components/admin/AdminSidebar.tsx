@@ -60,6 +60,8 @@ export default function AdminSidebar({
       id: "content",
       children: [
         { label: "Manage Services", href: "/admin/services", icon: Plane },
+        { label: "Manage Gallery", href: "/admin/gallery", icon: FolderTree },
+        { label: "Manage News", href: "/admin/news", icon: FolderTree },
         { label: "Announcements", href: "/admin/announcements", icon: Bell },
       ],
     },
