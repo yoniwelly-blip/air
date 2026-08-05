@@ -92,7 +92,7 @@ export default function GalleryPage() {
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       className="object-cover group-hover:scale-115 transition-transform duration-700 ease-out"
                       onError={() => handleImageError(dest.id)}
-                      unoptimized={dest.image.startsWith("http")}
+                      unoptimized
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-85 z-10" />
                     

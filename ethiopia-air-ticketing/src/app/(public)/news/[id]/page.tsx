@@ -78,7 +78,7 @@ export default function NewsDetailPage() {
               alt={article.title}
               fill
               className="object-cover"
-              unoptimized={article.image.startsWith("http")}
+              unoptimized
               priority
             />
           </div>
