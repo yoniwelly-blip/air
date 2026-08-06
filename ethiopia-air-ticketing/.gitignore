@@ -42,6 +42,7 @@ next-env.d.ts
 # Local booking data (contains user requests – DO NOT COMMIT)
 /data
 
+DEPLOYMENT_GUIDE.md
 
 
 # Environment variables (already covered by .env*, but double‑check)

@@ -143,6 +143,7 @@ model RefundRegister {
   passengerName      String
   sector             String
   airlineCode        String
+  remark             String?
   
   // Relations
   agentCodeId        String

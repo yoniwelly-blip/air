@@ -46,6 +46,7 @@ export default function RefundRegister() {
     ticketNumber:"",
     passengerName:"",
     sector:"",
+    remark:"",
   });
 
   useEffect(() => {
@@ -131,6 +132,7 @@ export default function RefundRegister() {
         ticketNumber:"",
         passengerName:"",
         sector:"",
+        remark:"",
       });
     } else {
       toast.error(`Failed to ${editingId ?"update" :"record"} refund.`);
@@ -150,6 +152,7 @@ export default function RefundRegister() {
       ticketNumber: r.ticketNumber ||"",
       passengerName: r.passengerName ||"",
       sector: r.sector ||"",
+      remark: r.remark ||"",
     });
     setIsModalOpen(true);
   };
@@ -232,7 +235,8 @@ export default function RefundRegister() {
       Phone: r.phoneNumber,
       PNR: r.pnr,"Ticket Number": r.ticketNumber,
       Passenger: r.passengerName,
-      Sector: r.sector
+      Sector: r.sector,
+      Remark: r.remark ||"-"
     }));
 
     try {
@@ -297,7 +301,7 @@ export default function RefundRegister() {
                 date: new Date().toISOString().split("T")[0],
                 agentCodeId:"", airlineCode:"ET", refundAmount:"",
                 nonIataId:"", phoneNumber:"", pnr:"", ticketNumber:"",
-                passengerName:"", sector:""
+                passengerName:"", sector:"", remark:""
               });
               setIsModalOpen(true);
             }}
@@ -363,6 +367,7 @@ export default function RefundRegister() {
                 <th className="px-4 py-3 font-semibold">Agent</th>
                 <th className="px-4 py-3 font-semibold">NON IATA</th>
                 <th className="px-4 py-3 font-semibold">Phone</th>
+                <th className="px-4 py-3 font-semibold">Remark</th>
                 <th className="px-4 py-3 font-semibold  text-center">Actions</th>
               </tr>
             </thead>
@@ -379,6 +384,7 @@ export default function RefundRegister() {
                   <td className="px-4 py-3">{r.agentCode?.code ||"-"}</td>
                   <td className="px-4 py-3">{r.nonIata?.name ||"-"}</td>
                   <td className="px-4 py-3">{r.phoneNumber}</td>
+                  <td className="px-4 py-3 text-gray-500 max-w-[150px] truncate" title={r.remark}>{r.remark ||"-"}</td>
                   <td className="px-4 py-3 text-center">
                     {canEditOrDelete(r) ? (
                       <div className="flex items-center justify-center gap-6">
@@ -506,6 +512,11 @@ export default function RefundRegister() {
                   <label className="block text-sm font-semibold mb-1">Phone Number</label>
                   <input required type="tel" value={formData.phoneNumber} onChange={e => setFormData({...formData, phoneNumber: e.target.value})} placeholder="+251..." className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-brand-gold" />
                 </div>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm font-semibold mb-1">Remarks (Optional)</label>
+                <textarea rows={2} value={formData.remark} onChange={e => setFormData({...formData, remark: e.target.value})} className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-brand-gold"></textarea>
               </div>
 
               <div className="flex justify-end gap-3 sticky bottom-0 bg-white py-4 border-t mt-4">
