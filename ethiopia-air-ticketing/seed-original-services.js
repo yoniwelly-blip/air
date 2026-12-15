@@ -164,10 +164,13 @@ const ORIGINAL_SERVICES_DATA = [
 ];
 
 async function seedOriginalServices() {
-  console.log("Restoring ORIGINAL 10 services to the database...");
-  
-  // Clear existing services
-  await prisma.service.deleteMany();
+  const existingCount = await prisma.service.count();
+  if (existingCount > 0) {
+    console.log(`Services table already has ${existingCount} records. Skipping seed to preserve live data.`);
+    return;
+  }
+
+  console.log("Seeding ORIGINAL 10 services to the database...");
   
   for (const service of ORIGINAL_SERVICES_DATA) {
     await prisma.service.create({

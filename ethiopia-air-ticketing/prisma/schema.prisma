@@ -95,6 +95,14 @@ model AgentCode {
   expenseRegisters ExpenseRegister[]
 }
 
+model Airline {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String?
+  status    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
 model TicketSale {
   id                 String   @id @default(cuid())
   date               DateTime @default(now())

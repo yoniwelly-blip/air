@@ -14,10 +14,14 @@ export default function SettingsCrud({
   title,
   entity,
   hasCodeField = false,
+  uppercaseCode = false,
+  codePlaceholder = "",
 }: {
   title: string;
   entity: string;
   hasCodeField?: boolean;
+  uppercaseCode?: boolean;
+  codePlaceholder?: string;
 }) {
   const [items, setItems] = useState<Item[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -95,19 +99,21 @@ export default function SettingsCrud({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload: any = { status: formData.status };
+    const trimmedName = formData.name.trim();
     if (hasCodeField) {
-      payload.code = formData.code;
-      payload.name = formData.name; // optional for agent code
+      const trimmedCode = formData.code.trim();
+      payload.code = uppercaseCode ? trimmedCode.toUpperCase() : trimmedCode;
+      payload.name = trimmedName; // optional for code-based entities
     } else {
-      payload.name = formData.name;
+      payload.name = trimmedName;
     }
 
     const url = editingId ? `/api/admin/settings/${entity}/${editingId}` : `/api/admin/settings/${entity}`;
-    const method = editingId ?"PUT" :"POST";
+    const method = editingId ? "PUT" : "POST";
 
     const res = await fetch(url, {
       method,
-      headers: {"Content-Type":"application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
@@ -116,7 +122,8 @@ export default function SettingsCrud({
       setIsModalOpen(false);
       fetchItems();
     } else {
-      toast.error("Error saving.");
+      const errData = await res.json().catch(() => null);
+      toast.error(errData?.error || "Error saving.");
     }
   };
 
@@ -217,9 +224,15 @@ export default function SettingsCrud({
                   <input
                     required
                     type="text"
+                    placeholder={codePlaceholder}
                     value={formData.code}
-                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                    className="w-full border rounded-lg p-2"
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        code: uppercaseCode ? e.target.value.toUpperCase() : e.target.value,
+                      })
+                    }
+                    className={`w-full border rounded-lg p-2 ${uppercaseCode ? "uppercase" : ""}`}
                   />
                 </div>
               )}

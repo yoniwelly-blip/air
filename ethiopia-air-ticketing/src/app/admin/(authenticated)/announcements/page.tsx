@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Bell, Plus, Trash2, CheckCircle, XCircle, Loader2, Search, Pencil } from "lucide-react";
+import { matchesSearchQuery } from "@/lib/search";
 import toast from "react-hot-toast";
 
 type Announcement = {
@@ -115,10 +116,8 @@ export default function AdminAnnouncementsPage() {
   };
 
   // Pagination & Filtering
-  const filteredAnnouncements = announcements.filter(
-    (a) =>
-      a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.content.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredAnnouncements = announcements.filter((a) =>
+    matchesSearchQuery(searchQuery, [a.title, a.content])
   );
   const totalPages = Math.ceil(filteredAnnouncements.length / ITEMS_PER_PAGE);
   const paginatedAnnouncements = filteredAnnouncements.slice(

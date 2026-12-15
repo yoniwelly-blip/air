@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from"react";
 import toast from"react-hot-toast";
-import { Plus, X, Search, FileText, Download, Pencil, Trash2 } from"lucide-react";
+import { Plus, X, Search, FileText, Download, Pencil, Trash2 } from "lucide-react";
+import { matchesSearchQuery } from "@/lib/search";
+import { getAirlineFilterOptions, getAirlineFormOptions, getDefaultAirlineCode } from "@/lib/airlines";
 
 type LookupItem = { id: string; name?: string; code?: string; status: boolean };
-
-const AIRLINES = ["ET","EK","EY","FZ","G9","KQ","MS","QR","SV","TK","XY", // Original"AA","DL","UA","AC","WS","AM", // North America"BA","AF","LH","KL","IB","AZ","LX","OS","SK","AY","TP","EI","LO","SU", // Europe"SQ","CX","JL","NH","QF","NZ","CA","CZ","MU","BR","CI","KE","OZ", // Asia Pacific"AI","TG","MH","PR","VN","GA", // South & SE Asia"GF","WY","KU","RJ","ME","LY","SA","AT","WB","DT" // ME & Africa
-].sort();
 
 const ITEMS_PER_PAGE = 10;
 
@@ -21,6 +20,7 @@ export default function RefundRegister() {
   // Lookups
   const [nonIata, setNonIata] = useState<LookupItem[]>([]);
   const [agentCodes, setAgentCodes] = useState<LookupItem[]>([]);
+  const [airlines, setAirlines] = useState<LookupItem[]>([]);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -60,17 +60,22 @@ export default function RefundRegister() {
     if (res.ok) setCurrentUser(await res.json());
   };
 
+  const defaultAirlineCode = getDefaultAirlineCode(airlines);
+  const airlineFilterOptions = getAirlineFilterOptions(airlines, refunds);
+  const airlineFormOptions = getAirlineFormOptions(airlines, formData.airlineCode);
+
   const filteredRefunds = refunds.filter((r) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch = !q || (
-      r.pnr.toLowerCase().includes(q) ||
-      r.ticketNumber.toLowerCase().includes(q) ||
-      r.sector.toLowerCase().includes(q) ||
-      r.passengerName.toLowerCase().includes(q) ||
-      (r.phoneNumber ||"").toLowerCase().includes(q) ||
-      (r.agentCode?.code ||"").toLowerCase().includes(q) ||
-      (r.nonIata?.name ||"").toLowerCase().includes(q)
-    );
+    const matchesSearch = matchesSearchQuery(searchQuery, [
+      r.pnr,
+      r.ticketNumber,
+      r.sector,
+      r.passengerName,
+      r.phoneNumber,
+      r.agentCode?.code,
+      r.nonIata?.name,
+      r.airlineCode,
+      r.remark,
+    ]);
 
     const matchesAirline = !filterAirline || r.airlineCode === filterAirline;
 
@@ -92,12 +97,14 @@ export default function RefundRegister() {
 
   const fetchLookups = async () => {
     try {
-      const [niRes, acRes] = await Promise.all([
+      const [niRes, acRes, alRes] = await Promise.all([
         fetch("/api/admin/settings/non-iata"),
         fetch("/api/admin/settings/agent-codes"),
+        fetch("/api/admin/settings/airlines"),
       ]);
       if (niRes.ok) setNonIata(await niRes.json());
       if (acRes.ok) setAgentCodes(await acRes.json());
+      if (alRes.ok) setAirlines(await alRes.json());
     } catch (e) {
       console.error("Failed to fetch lookups", e);
     }
@@ -110,12 +117,22 @@ export default function RefundRegister() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const url = editingId ? `/api/admin/refunds/${editingId}` :"/api/admin/refunds";
-    const method = editingId ?"PUT" :"POST";
+    const sanitizedPayload = {
+      ...formData,
+      pnr: formData.pnr.trim().toUpperCase(),
+      ticketNumber: formData.ticketNumber.trim(),
+      passengerName: formData.passengerName.trim(),
+      sector: formData.sector.trim().toUpperCase(),
+      phoneNumber: formData.phoneNumber.trim(),
+      remark: formData.remark.trim(),
+      airlineCode: formData.airlineCode.trim().toUpperCase(),
+    };
+    const url = editingId ? `/api/admin/refunds/${editingId}` : "/api/admin/refunds";
+    const method = editingId ? "PUT" : "POST";
     const res = await fetch(url, {
       method,
-      headers: {"Content-Type":"application/json" },
-      body: JSON.stringify(formData),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sanitizedPayload),
     });
 
     if (res.ok) {
@@ -299,7 +316,7 @@ export default function RefundRegister() {
               setEditingId(null);
               setFormData({
                 date: new Date().toISOString().split("T")[0],
-                agentCodeId:"", airlineCode:"ET", refundAmount:"",
+                agentCodeId:"", airlineCode: defaultAirlineCode, refundAmount:"",
                 nonIataId:"", phoneNumber:"", pnr:"", ticketNumber:"",
                 passengerName:"", sector:"", remark:""
               });
@@ -329,8 +346,8 @@ export default function RefundRegister() {
           className="bg-white shadow-sm border-none rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-brand-gold outline-none text-sm cursor-pointer transition-shadow"
         >
           <option value="">All Airlines</option>
-          {AIRLINES.map((a) => (
-            <option key={a} value={a}>{a}</option>
+          {airlineFilterOptions.map((a) => (
+            <option key={a.code} value={a.code}>{a.label}</option>
           ))}
         </select>
         <div className="flex items-center gap-2 bg-white shadow-sm rounded-xl px-3 border-none focus-within:ring-2 focus-within:ring-brand-gold transition-shadow">
@@ -481,7 +498,7 @@ export default function RefundRegister() {
                 <div>
                   <label className="block text-sm font-semibold mb-1">Airline</label>
                   <select required value={formData.airlineCode} onChange={e => setFormData({...formData, airlineCode: e.target.value})} className="w-full border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-brand-gold">
-                    {AIRLINES.map(a => <option key={a} value={a}>{a}</option>)}
+                    {airlineFormOptions.map(a => <option key={a.code} value={a.code}>{a.label}</option>)}
                   </select>
                 </div>
                 <div>

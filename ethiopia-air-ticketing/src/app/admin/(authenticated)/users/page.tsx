@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from"react";
-import { Plus, Pencil, Trash2, KeyRound, Search, ShieldCheck, User as UserIcon } from"lucide-react";
-import toast from"react-hot-toast";
+import { Plus, Pencil, Trash2, KeyRound, Search, ShieldCheck, User as UserIcon } from "lucide-react";
+import { matchesSearchQuery } from "@/lib/search";
+import toast from "react-hot-toast";
 
 type User = {
   id: string;
@@ -138,9 +139,8 @@ export default function UsersPage() {
     setShowEditModal(false);
   };
 
-  const filteredUsers = users.filter(u => 
-    u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    u.email.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredUsers = users.filter((u) =>
+    matchesSearchQuery(searchQuery, [u.name, u.email, u.branch, u.role])
   );
 
   useEffect(() => {

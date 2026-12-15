@@ -4,10 +4,10 @@
   "private": true,
     "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && prisma db push && npm run seed && next build",
+    "build": "prisma generate && prisma db push && npm run seed && next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node seed-original-services.js && node seed.js && node add_non_iata.js && node add_payment_modes.js && node seed-gallery.js",
+    "seed": "node seed-original-services.js && node seed.js && node add_non_iata.js && node add_payment_modes.js && node seed-gallery.js && node add_airlines.js",
     "postinstall": "prisma generate"
   },
 

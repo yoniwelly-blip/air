@@ -3,11 +3,10 @@
 import { useEffect, useState } from"react";
 import toast from"react-hot-toast";
 import { Plus, X, Search, FileText, Download, Pencil, Trash2, Upload, Loader2, Link as LinkIcon } from "lucide-react";
+import { matchesSearchQuery } from "@/lib/search";
+import { getAirlineFilterOptions, getAirlineFormOptions, getDefaultAirlineCode } from "@/lib/airlines";
 
 type LookupItem = { id: string; name?: string; code?: string; status: boolean };
-
-const AIRLINES = ["ET","EK","EY","FZ","G9","KQ","MS","QR","SV","TK","XY", // Original"AA","DL","UA","AC","WS","AM", // North America"BA","AF","LH","KL","IB","AZ","LX","OS","SK","AY","TP","EI","LO","SU", // Europe"SQ","CX","JL","NH","QF","NZ","CA","CZ","MU","BR","CI","KE","OZ", // Asia Pacific"AI","TG","MH","PR","VN","GA", // South & SE Asia"GF","WY","KU","RJ","ME","LY","SA","AT","WB","DT" // ME & Africa
-].sort();
 
 const TICKET_TYPES = ["New Ticket","Exchange","Refund","Void","Visa"];
 const TICKET_STATUS = ["Issued","Reissued"];
@@ -27,6 +26,7 @@ export default function SalesRegister() {
   const [branchOffices, setBranchOffices] = useState<LookupItem[]>([]);
   const [nonIata, setNonIata] = useState<LookupItem[]>([]);
   const [agentCodes, setAgentCodes] = useState<LookupItem[]>([]);
+  const [airlines, setAirlines] = useState<LookupItem[]>([]);
 
   // Form State
   const [searchQuery, setSearchQuery] = useState("");
@@ -115,17 +115,23 @@ export default function SalesRegister() {
     }
   };
 
+  const defaultAirlineCode = getDefaultAirlineCode(airlines);
+  const airlineFilterOptions = getAirlineFilterOptions(airlines, sales);
+  const airlineFormOptions = getAirlineFormOptions(airlines, formData.airlineCode);
+
   // Auto calculate commission
   const filteredSales = sales.filter((sale) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch = !q || (
-      sale.pnr.toLowerCase().includes(q) ||
-      sale.ticketNumber.toLowerCase().includes(q) ||
-      sale.sector.toLowerCase().includes(q) ||
-      (sale.phoneNumber ||"").toLowerCase().includes(q) ||
-      (sale.agentCode?.code ||"").toLowerCase().includes(q) ||
-      (sale.passengerDocument ||"").toLowerCase().includes(q)
-    );
+    const matchesSearch = matchesSearchQuery(searchQuery, [
+      sale.pnr,
+      sale.ticketNumber,
+      sale.sector,
+      sale.phoneNumber,
+      sale.agentCode?.code,
+      sale.nonIata?.name,
+      sale.airlineCode,
+      sale.passengerDocument,
+      sale.remark,
+    ]);
 
     const matchesAirline = !filterAirline || sale.airlineCode === filterAirline;
     const matchesBranch = !filterBranch || sale.branchOfficeId === filterBranch;
@@ -155,16 +161,18 @@ export default function SalesRegister() {
 
   const fetchLookups = async () => {
     try {
-      const [pmRes, boRes, niRes, acRes] = await Promise.all([
+      const [pmRes, boRes, niRes, acRes, alRes] = await Promise.all([
         fetch("/api/admin/settings/payment-modes"),
         fetch("/api/admin/settings/branch-offices"),
         fetch("/api/admin/settings/non-iata"),
         fetch("/api/admin/settings/agent-codes"),
+        fetch("/api/admin/settings/airlines"),
       ]);
       if (pmRes.ok) setPaymentModes(await pmRes.json());
       if (boRes.ok) setBranchOffices(await boRes.json());
       if (niRes.ok) setNonIata(await niRes.json());
       if (acRes.ok) setAgentCodes(await acRes.json());
+      if (alRes.ok) setAirlines(await alRes.json());
     } catch (e) {
       console.error("Failed to fetch lookups", e);
     }
@@ -179,7 +187,7 @@ export default function SalesRegister() {
     e.preventDefault();
 
     const requiredAirlines = ["MS","FZ","SV"];
-    const airlineCode = formData.airlineCode?.toUpperCase() ||"";
+    const airlineCode = formData.airlineCode?.trim().toUpperCase() || "";
     if (requiredAirlines.includes(airlineCode)) {
       if (!formData.passengerDocument || formData.passengerDocument.trim() ==="") {
         toast.error(`Passenger document (links/IDs) is required for airline ${airlineCode}`);
@@ -187,12 +195,23 @@ export default function SalesRegister() {
       }
     }
 
-    const url = editingId ? `/api/admin/sales/${editingId}` :"/api/admin/sales";
-    const method = editingId ?"PUT" :"POST";
+    const sanitizedPayload = {
+      ...formData,
+      sector: formData.sector.trim().toUpperCase(),
+      pnr: formData.pnr.trim().toUpperCase(),
+      ticketNumber: formData.ticketNumber.trim(),
+      phoneNumber: formData.phoneNumber.trim(),
+      passengerDocument: formData.passengerDocument.trim(),
+      remark: formData.remark.trim(),
+      airlineCode,
+    };
+
+    const url = editingId ? `/api/admin/sales/${editingId}` : "/api/admin/sales";
+    const method = editingId ? "PUT" : "POST";
     const res = await fetch(url, {
       method,
-      headers: {"Content-Type":"application/json" },
-      body: JSON.stringify(formData),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sanitizedPayload),
     });
 
     if (res.ok) {
@@ -396,7 +415,7 @@ export default function SalesRegister() {
                 ticketType:"New Ticket", grossPayment:"", systemFare:"",
                 commission: 0, phoneNumber:"", receiptIssued: false,
                 ticketStatus:"Issued", agentCodeId:"", nonIataId:"",
-                airlineCode:"ET", passengerDocument:"", branchOfficeId:"",
+                airlineCode: defaultAirlineCode, passengerDocument:"", branchOfficeId:"",
                 tripType:"International", remark:"",
               });
               setIsModalOpen(true);
@@ -435,8 +454,8 @@ export default function SalesRegister() {
           className="bg-white shadow-sm border-none rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-brand-gold outline-none text-sm cursor-pointer transition-shadow"
         >
           <option value="">All Airlines</option>
-          {AIRLINES.map((a) => (
-            <option key={a} value={a}>{a}</option>
+          {airlineFilterOptions.map((a) => (
+            <option key={a.code} value={a.code}>{a.label}</option>
           ))}
         </select>
         <select
@@ -630,7 +649,7 @@ export default function SalesRegister() {
                 <div>
                   <label className="block text-sm font-semibold mb-1">Airline</label>
                   <select required value={formData.airlineCode} onChange={e => setFormData({...formData, airlineCode: e.target.value})} className="w-full border rounded-lg p-2.5">
-                    {AIRLINES.map(a => <option key={a} value={a}>{a}</option>)}
+                    {airlineFormOptions.map(a => <option key={a.code} value={a.code}>{a.label}</option>)}
                   </select>
                 </div>
                 <div>

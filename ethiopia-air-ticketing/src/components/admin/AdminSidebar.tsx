@@ -72,6 +72,7 @@ export default function AdminSidebar({
       icon: Settings,
       id: "settings",
       children: [
+        { label: "Airlines", href: "/admin/settings/airlines" },
         { label: "Branch Offices", href: "/admin/settings/branch-offices" },
         { label: "Payment Modes", href: "/admin/settings/payment-modes" },
         { label: "NON IATA", href: "/admin/settings/non-iata" },

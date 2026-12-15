@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from"react";
 import toast from"react-hot-toast";
-import { Plus, X, Search, FileText, Download, Wallet, Pencil, Trash2 } from"lucide-react";
+import { Plus, X, Search, FileText, Download, Wallet, Pencil, Trash2 } from "lucide-react";
+import { matchesSearchQuery } from "@/lib/search";
 
 type LookupItem = { id: string; name?: string; code?: string; status: boolean };
 
@@ -45,12 +46,11 @@ export default function CashOutRegister() {
   };
 
   const filteredExpenses = expenses.filter((e) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch = !q || (
-      e.reason.toLowerCase().includes(q) ||
-      (e.agentCode?.code ||"").toLowerCase().includes(q) ||
-      (e.agentCode?.name ||"").toLowerCase().includes(q)
-    );
+    const matchesSearch = matchesSearchQuery(searchQuery, [
+      e.reason,
+      e.agentCode?.code,
+      e.agentCode?.name,
+    ]);
 
     let matchesDate = true;
     if (filterDateFrom && filterDateTo) {

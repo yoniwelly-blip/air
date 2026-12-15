@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from"react";
-import { ShieldAlert, Search, FileText } from"lucide-react";
+import { useEffect, useState } from "react";
+import { ShieldAlert, Search, FileText } from "lucide-react";
+import { matchesSearchQuery } from "@/lib/search";
 
 export default function AuditLogPage() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -27,16 +28,15 @@ export default function AuditLogPage() {
     }
   };
 
-  const filteredLogs = logs.filter(log => {
-    const q = searchQuery.toLowerCase();
-    return (
-      log.action.toLowerCase().includes(q) ||
-      log.entity.toLowerCase().includes(q) ||
-      log.details.toLowerCase().includes(q) ||
-      (log.user?.name ||"").toLowerCase().includes(q) ||
-      (log.user?.email ||"").toLowerCase().includes(q)
-    );
-  });
+  const filteredLogs = logs.filter((log) =>
+    matchesSearchQuery(searchQuery, [
+      log.action,
+      log.entity,
+      log.details,
+      log.user?.name,
+      log.user?.email,
+    ])
+  );
 
   const totalPages = Math.ceil(filteredLogs.length / ITEMS_PER_PAGE);
   const paginatedLogs = filteredLogs.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
